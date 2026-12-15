@@ -7,6 +7,12 @@ const headers = [
 ]
 const cellX = i => i === 0 ? 48 : 246 + (i - 1) * 118
 
+function ratioColors(value) {
+  if (value < 50) return { background: '#fee2e2', foreground: '#991b1b' }
+  if (value <= 80) return { background: '#ffedd5', foreground: '#9a3412' }
+  return { background: '#dcfce7', foreground: '#166534' }
+}
+
 export async function renderTable(rows, label) {
   const table = rows.map((row, i) => {
     const y = 133 + i * 55
@@ -15,9 +21,11 @@ export async function renderTable(rows, label) {
       ${row.map((value, j) => {
         const x = cellX(j)
         const ratio = j > 10
-        return `${ratio ? `<rect x="${x - 42}" y="${y + 12}" width="84" height="31" rx="15" fill="#dcfce7"/>` : ''}
-          ${text(x, y + 34, ratio ? `${value.toFixed(1)}%` : j === 0 ? value.toUpperCase() : value, {
-            size: 20, anchor: j ? 'middle' : 'start', color: ratio ? '#166534' : total ? '#781b17' : '#1e293b',
+        const percentage = ratio ? value.toFixed(1) : null
+        const palette = ratio ? ratioColors(Number(percentage)) : null
+        return `${palette ? `<rect x="${x - 42}" y="${y + 12}" width="84" height="31" rx="15" fill="${palette.background}"/>` : ''}
+          ${text(x, y + 34, ratio ? `${percentage}%` : j === 0 ? value.toUpperCase() : value, {
+            size: 20, anchor: j ? 'middle' : 'start', color: palette?.foreground ?? (total ? '#781b17' : '#1e293b'),
             weight: total ? 700 : 400,
           })}`
       }).join('')}`
