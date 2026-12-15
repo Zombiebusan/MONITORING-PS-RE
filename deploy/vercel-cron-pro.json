@@ -1,0 +1,10 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "api/telegram.js": { "maxDuration": 120 },
+    "api/cron/report.js": { "maxDuration": 120 }
+  },
+  "crons": [
+    { "path": "/api/cron/report", "schedule": "0 2,6,8,10,12,14,16 * * *" }
+  ]
+}
