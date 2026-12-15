@@ -111,10 +111,10 @@ test('/report publik mencoba ulang gangguan MONICA dan mengirim album walau abse
   assert.equal(new Set(paths).size, 3)
   const media = JSON.parse(form.get('media'))
   assert.equal(media.length, 2)
-  assert.equal(media[0].media, 'attach://daily')
+  assert.equal(media[0].media, 'attach://monthly')
   assert.match(media[0].caption, /Waktu Tarik Data/)
   assert.match(media[0].caption, /SISA ORDER \(PI\) : 1/)
-  assert.equal(media[1].media, 'attach://monthly')
+  assert.equal(media[1].media, 'attach://daily')
   assert.equal(media[1].caption, undefined)
   for (const file of ['daily', 'monthly']) {
     assert.equal(form.get(file).type, 'image/png')

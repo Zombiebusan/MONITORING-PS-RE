@@ -1,6 +1,6 @@
 # Bot Monitoring IndiHome
 
-`/report` mengambil data terbaru dari MONICA dan mengirim dua gambar dalam satu album Telegram: tabel Monitoring Branch harian dengan caption **CHECKPOINT UPDATE**, dan dashboard PS/RE bulanan. Jadwal otomatis mengirim album yang sama. Belum ada deploy.
+`/report` mengambil data terbaru dari MONICA dan mengirim dua gambar dalam satu album Telegram: dashboard PS/RE bulanan di atas, tabel Monitoring Branch harian di bawah, dan caption **CHECKPOINT UPDATE**. Jadwal otomatis mengirim album yang sama.
 
 ## Tes lokal dengan data asli
 
@@ -73,6 +73,8 @@ Contoh respons JSON (angka persentase berupa angka, bukan string berakhiran `%`)
    ```
 
 5. Kirim `/start` di chat tujuan, lalu `/report` untuk mencoba album. Langganan yang sudah disimpan di Neon dengan bot yang sama tetap ada; langganan dari file JSON lokal tidak dipindahkan ke Neon.
+
+Membuka domain utama di browser hanya menampilkan status layanan. Membuka `/api/telegram` di browser menghasilkan HTTP 405 karena webhook menerima POST dari Telegram, bukan GET dari browser.
 
 Untuk membuat kembali file impor setelah ganti token atau password Neon, perbarui `.env` lokal, lalu jalankan `npm run prepare:vercel -- ps_re_subagsel_bot --replace`. Perintah ini mempertahankan `CRON_SECRET` dan `TELEGRAM_WEBHOOK_SECRET` yang sudah dibuat. Setelah memperbarui env di Vercel, deploy ulang agar perubahannya dipakai.
 

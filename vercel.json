@@ -1,7 +1,16 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "functions": {
-    "api/telegram.js": { "maxDuration": 120 },
-    "api/cron/report.js": { "maxDuration": 120 }
-  }
+    "api/telegram.js": {
+      "maxDuration": 120,
+      "includeFiles": "node_modules/@fontsource/noto-sans/files/noto-sans-latin-{400,700}-normal.woff"
+    },
+    "api/cron/report.js": {
+      "maxDuration": 120,
+      "includeFiles": "node_modules/@fontsource/noto-sans/files/noto-sans-latin-{400,700}-normal.woff"
+    }
+  },
+  "rewrites": [
+    { "source": "/", "destination": "/api/health" }
+  ]
 }

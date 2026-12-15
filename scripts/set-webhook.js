@@ -8,6 +8,7 @@ async function main() {
   if (site.protocol !== 'https:' || site.username || site.password || site.search || site.hash || site.pathname !== '/') {
     throw new Error('Gunakan domain Production HTTPS tanpa path atau parameter.')
   }
+  if (site.hostname.endsWith('.')) throw new Error('Hapus titik di akhir nama domain Vercel.')
 
   const config = configFrom(process.env)
   const secret = process.env.TELEGRAM_WEBHOOK_SECRET

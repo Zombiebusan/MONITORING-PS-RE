@@ -59,8 +59,8 @@ export async function sendReport(api, chat, report, threadId) {
   if (threadId !== undefined) form.set('message_thread_id', String(threadId))
   if (report.monthlyPhoto) {
     form.set('media', JSON.stringify([
-      { type: 'photo', media: 'attach://daily', caption: report.caption, parse_mode: 'HTML' },
-      { type: 'photo', media: 'attach://monthly' },
+      { type: 'photo', media: 'attach://monthly', caption: report.caption, parse_mode: 'HTML' },
+      { type: 'photo', media: 'attach://daily' },
     ]))
     form.set('daily', new Blob([report.photo], { type: 'image/png' }), 'monitoring-harian.png')
     form.set('monthly', new Blob([report.monthlyPhoto], { type: 'image/png' }), 'monitoring-bulanan.png')

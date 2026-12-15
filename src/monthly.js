@@ -1,4 +1,5 @@
 import sharp from 'sharp'
+import { svgText as text } from './svg-text.js'
 
 const count = new Intl.NumberFormat('id-ID')
 const month = new Intl.DateTimeFormat('id-ID', { month: 'long', year: 'numeric', timeZone: 'UTC' })
@@ -6,17 +7,11 @@ const monthName = period => month.format(new Date(`${period}-01T00:00:00Z`))
 const format = n => count.format(n)
 const percent = n => `${n.toFixed(1)}%`
 const ratio = ({ ps, re }) => re ? ps / re * 100 : 0
-const xml = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-
-function text(x, y, value, { size = 16, color = '#1e293b', weight = 400, anchor = 'start' } = {}) {
-  return `<text x="${x}" y="${y}" fill="${color}" font-size="${size}" font-weight="${weight}" text-anchor="${anchor}">${xml(value)}</text>`
-}
-
 function growth(current, previous, period) {
   const diff = current - previous
-  if (!previous) return { label: current ? `↑ ${format(current)} vs ${period}` : '—', color: current ? '#16805a' : '#64748b' }
+  if (!previous) return { label: current ? `+${format(current)} vs ${period}` : '—', color: current ? '#16805a' : '#64748b' }
   return {
-    label: diff ? `${diff > 0 ? '↑' : '↓'} ${percent(Math.abs(diff / previous * 100))} vs ${period}` : `0% vs ${period}`,
+    label: diff ? `${diff > 0 ? '+' : '−'}${percent(Math.abs(diff / previous * 100))} vs ${period}` : `0% vs ${period}`,
     color: diff ? (diff > 0 ? '#16805a' : '#c42849') : '#64748b',
   }
 }
@@ -88,7 +83,7 @@ export function renderMonthly({ current, previous }, stamp) {
     </g>`
   }).join('')
 
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1427" height="672" font-family="Arial, sans-serif">
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1427" height="672">
     <rect width="1427" height="672" fill="#f3f6fa"/>
     ${text(22, 40, `Monitoring PS/RE Bulanan · ${monthName(current.period)}`, { size: 24, weight: 700 })}
     ${text(1405, 39, `SULBAGSEL · INDIHOME · ${stamp}`, { size: 15, color: '#475569', anchor: 'end' })}
