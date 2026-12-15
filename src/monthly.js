@@ -16,7 +16,7 @@ function growth(current, previous, period) {
   }
 }
 
-export function renderMonthly({ current, previous }, stamp) {
+export function renderMonthly({ current, previous }) {
   const t = current.totals
   const p = previous.totals
   const compare = monthName(previous.period)
@@ -85,8 +85,7 @@ export function renderMonthly({ current, previous }, stamp) {
 
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1427" height="672">
     <rect width="1427" height="672" fill="#f3f6fa"/>
-    ${text(22, 40, `Monitoring PS/RE Bulanan · ${monthName(current.period)}`, { size: 24, weight: 700 })}
-    ${text(1405, 39, `SULBAGSEL · INDIHOME · ${stamp}`, { size: 15, color: '#475569', anchor: 'end' })}
+    ${text(22, 40, 'Monitoring PS/RE', { size: 24, weight: 700 })}
     ${cardSvg}${chartSvg}
   </svg>`
   return sharp(Buffer.from(svg)).png().toBuffer()

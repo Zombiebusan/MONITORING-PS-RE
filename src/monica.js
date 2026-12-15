@@ -212,13 +212,9 @@ export async function loadMonicaReport(config, fetcher = fetch, options) {
       row.remainingOrders, row.workfail, row.doneInstall, row.ps, row.psH1, row.totalOrder,
       row.psRe, row.estimatedPsRe,
     ])
-  const stamp = new Intl.DateTimeFormat('id-ID', {
-    timeZone: 'Asia/Makassar', dateStyle: 'medium', timeStyle: 'short',
-  }).format(new Date(report.cutoff))
-  const reportDayLabel = report.reportDay === formatter.format(new Date(report.cutoff)) ? '' : ` · REKAP ${report.reportDay}`
   const [photo, monthlyPhoto] = await Promise.all([
-    renderTable(rows, `SULBAGSEL · INDIHOME${reportDayLabel} · ${stamp} WITA`),
-    renderMonthly(report.monthly, `${stamp} WITA`),
+    renderTable(rows),
+    renderMonthly(report.monthly),
   ])
   return { photo, monthlyPhoto, caption: buildCaption(report), type: 'image/png' }
 }

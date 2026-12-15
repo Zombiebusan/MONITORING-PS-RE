@@ -34,7 +34,7 @@ export async function renderTable(rows, label) {
     <rect width="1648" height="430" fill="#e9edf2"/>
     <rect x="24" y="18" width="1600" height="60" rx="10" fill="#f8fafc"/>
     ${text(48, 57, 'Monitoring Branch', { color: '#0f172a', size: 27, weight: 700 })}
-    ${text(1598, 56, label, { anchor: 'end', color: '#475569' })}
+    ${label ? text(1598, 56, label, { anchor: 'end', color: '#475569' }) : ''}
     <rect x="24" y="78" width="1600" height="55" fill="#870000"/>
     ${headers.map((header, i) => {
       const lines = header.split('|')
