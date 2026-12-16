@@ -60,7 +60,8 @@ function complete(stats, technicians) {
   }
 }
 
-export function summarizeMonica(matrix, workzones, attendance, cutoff, day = formatter.format(cutoff)) {
+export function summarizeMonica(matrix, workzones, attendance, cutoff, day = formatter.format(cutoff), product = 'INDIHOME') {
+  if (!['INDIHOME', 'INDIBIZ'].includes(product)) throw new Error('Tipe order MONICA tidak didukung')
   if (!Array.isArray(matrix?.[0]) || !Array.isArray(matrix) || matrix.length < 2
     || Object.keys(col).some(key => upper(matrix[0][col[key]]) !== upper(headerNames[key]))) {
     throw new Error('Kolom API MONICA berubah atau sumber kosong')
@@ -103,11 +104,14 @@ export function summarizeMonica(matrix, workzones, attendance, cutoff, day = for
     const branch = mapping.get(upper(row[col.workzone]))
     if (!branch) continue
     const desc = upper(row[col.description])
-    if (!desc || desc.includes('ORBIT') || !/AO[KIBS]/.test(upper(row[col.order]))) continue
+    const orbit = desc.includes('ORBIT')
+    const order = upper(row[col.order])
+    if (!desc || !(product === 'INDIBIZ' ? order.includes('SC10') : /AO[KIBS]/.test(order) && !orbit)) continue
     matched++
 
     const stats = branches[branch]
     const status = upper(row[col.status])
+    const completed = status === 'COMPWORK' && !orbit
     const modified = sqlTime(row[col.modified])
     const modifiedDay = modified.slice(0, 10)
     const createdDay = sqlTime(row[col.created]).slice(0, 10)
@@ -117,18 +121,18 @@ export function summarizeMonica(matrix, workzones, attendance, cutoff, day = for
 
     const key = orderKey(row[col.order])
     if (createdDay === day) add(daily, 're', key, branch, modified)
-    if (status === 'COMPWORK' && modifiedDay === day) add(daily, 'ps', key, branch, modified)
-    if (status === 'COMPWORK' && modifiedDay === h1) add(daily, 'psH1', key, branch, modified)
+    if (completed && modifiedDay === day) add(daily, 'ps', key, branch, modified)
+    if (completed && modifiedDay === h1) add(daily, 'psH1', key, branch, modified)
 
     const createdMonth = months.get(createdDay.slice(0, 7))
     const modifiedMonth = months.get(modifiedDay.slice(0, 7))
     if (createdMonth) {
       add(createdMonth, 're', key, branch, modified)
-      if (status === 'STARTWORK') createdMonth.branches[branch].pi++
+      if (status === 'STARTWORK' && !orbit) createdMonth.branches[branch].pi++
     }
-    if (modifiedMonth && status === 'COMPWORK') add(modifiedMonth, 'ps', key, branch, modified)
+    if (modifiedMonth && completed) add(modifiedMonth, 'ps', key, branch, modified)
   }
-  if (!matched) throw new Error('Tidak ada baris INDIHOME SULBAGSEL yang cocok')
+  if (!matched) throw new Error(`Tidak ada baris ${product} SULBAGSEL yang cocok`)
   countUnique(daily)
   function monthlyTotals(period) {
     const aggregate = months.get(period)
@@ -149,13 +153,13 @@ export function summarizeMonica(matrix, workzones, attendance, cutoff, day = for
     branches[name] = complete(stats, technicians)
   }
   return {
-    cutoff: cutoff.toISOString(), cutoffIsFetchTime: true, reportDay: day,
+    cutoff: cutoff.toISOString(), cutoffIsFetchTime: true, reportDay: day, product,
     totals: complete(totals, totalTech), branches,
     monthly: { current: monthlyTotals(month), previous: monthlyTotals(previousMonth) },
   }
 }
 
-export async function loadMonicaSnapshot(config, fetcher = fetch, { now = () => new Date(), reportDay } = {}) {
+export async function loadMonicaSnapshot(config, fetcher = fetch, { now = () => new Date(), reportDay, product } = {}) {
   async function get(label, url, limit, timeout, token) {
     const deadline = Date.now() + timeout
     for (let attempt = 0; ; attempt++) {
@@ -200,7 +204,7 @@ export async function loadMonicaSnapshot(config, fetcher = fetch, { now = () => 
   attendance.searchParams.set('tanggal', day)
   const result = await get('absensi', attendance, 4 * 1024 * 1024, 8000).catch(() => null)
   const summary = result?.tanggal === day && (result.by_branch || result.by_sa) ? result : null
-  return summarizeMonica(matrix, workzones, summary, cutoff, day)
+  return summarizeMonica(matrix, workzones, summary, cutoff, day, product)
 }
 
 export async function loadMonicaReport(config, fetcher = fetch, options) {
@@ -213,8 +217,8 @@ export async function loadMonicaReport(config, fetcher = fetch, options) {
       row.psRe, row.estimatedPsRe,
     ])
   const [photo, monthlyPhoto] = await Promise.all([
-    renderTable(rows),
-    renderMonthly(report.monthly),
+    renderTable(rows, undefined, report.product),
+    renderMonthly(report.monthly, report.product),
   ])
   return { photo, monthlyPhoto, caption: buildCaption(report), type: 'image/png' }
 }

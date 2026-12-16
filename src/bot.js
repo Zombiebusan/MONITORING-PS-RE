@@ -1,6 +1,14 @@
 import { loadReport } from './report.js'
 import { loadMonicaReport, monicaUrl } from './monica.js'
 
+export const allowedUpdates = ['message', 'callback_query']
+const reportButtons = {
+  inline_keyboard: [[
+    { text: 'INDIHOME', callback_data: 'report:INDIHOME' },
+    { text: 'INDIBIZ', callback_data: 'report:INDIBIZ' },
+  ]],
+}
+
 export function configFrom(env, { local = false } = {}) {
   const token = env.TELEGRAM_BOT_TOKEN?.trim()
   if (!/^\d+:[\w-]+$/.test(token ?? '')) throw new Error('Isi TELEGRAM_BOT_TOKEN dengan token baru')
@@ -74,20 +82,57 @@ export async function sendReport(api, chat, report, threadId) {
 }
 
 export function createBot(config, { api = telegram(config.token), fetcher = fetch, username, subscriptions } = {}) {
-  return async function handleUpdate(update) {
-    const message = update?.message
+  function target(message) {
     const chat = message?.chat?.id
+    if (!Number.isSafeInteger(chat)) return null
+    const threadId = Number.isSafeInteger(message.message_thread_id) && message.is_topic_message
+      ? message.message_thread_id : undefined
+    const reply = (text, markup) => api('sendMessage', {
+      chat_id: chat, message_thread_id: threadId, text, reply_markup: markup,
+    })
+    return { chat, threadId, reply }
+  }
+
+  async function requestReport({ chat, threadId, reply }, product) {
+    let report
+    try {
+      report = await getReport(config, fetcher, { product })
+    } catch (error) {
+      const message = error?.message ?? ''
+      const safeDetail = /^(?:MONICA (?:data order|pemetaan workzone): (?:batas waktu habis|HTTP \d{3}|koneksi terputus|JSON tidak valid|format atau ukuran respons tidak valid)|Kolom API MONICA berubah atau sumber kosong|Pemetaan cabang SULBAGSEL tidak lengkap|Tidak ada baris (?:INDIHOME|INDIBIZ) SULBAGSEL yang cocok)$/
+      console.warn('Gagal menyiapkan laporan.', safeDetail.test(message) ? message : 'Periksa konfigurasi dan respons API.')
+      return reply(`Laporan ${product} belum tersedia. Coba lagi sebentar.`)
+    }
+    await sendReport(api, chat, report, threadId)
+  }
+
+  return async function handleUpdate(update) {
+    const callback = update?.callback_query
+    if (callback) {
+      const product = /^report:(INDIHOME|INDIBIZ)$/.exec(callback.data ?? '')?.[1]
+      const destination = target(callback.message)
+      if (!product || typeof callback.id !== 'string') return
+      const answer = (text, show_alert = false) => api('answerCallbackQuery', {
+        callback_query_id: callback.id, text, show_alert,
+      })
+      if (!destination || !canReport(config, destination.chat)) {
+        return answer('Chat ini belum diizinkan mengakses laporan.', true)
+      }
+      if (!config.monica) return answer('Menu produk hanya tersedia dengan API MONICA.', true)
+      await answer(`Mengambil laporan ${product}…`)
+      return requestReport(destination, product)
+    }
+
+    const message = update?.message
+    const destination = target(message)
     const command = typeof message?.text === 'string'
       ? /^\/(start|stop|id|report)(?:@([a-z0-9_]+))?(?=\s|$)/i.exec(message.text)
       : null
-    if (!command || !Number.isSafeInteger(chat)) return
+    if (!command || !destination) return
     const [, name, mention] = command
     if (mention && (!username || mention.toLowerCase() !== username.toLowerCase())) return
 
-    const thread = Number.isSafeInteger(message.message_thread_id) && message.is_topic_message
-      ? { message_thread_id: message.message_thread_id }
-      : {}
-    const reply = text => api('sendMessage', { chat_id: chat, ...thread, text })
+    const { chat, threadId, reply } = destination
     const commandName = name.toLowerCase()
     if (commandName === 'id') return reply(`Chat ID: ${chat}`)
     if (commandName === 'stop') {
@@ -95,27 +140,21 @@ export function createBot(config, { api = telegram(config.token), fetcher = fetc
       await subscriptions.unsubscribe(chat)
       return reply('Laporan otomatis untuk chat ini sudah dihentikan. /report tetap bisa dipakai.')
     }
-    if (commandName === 'start') {
-      if (!subscriptions) return reply('Kirim /report untuk laporan monitoring.')
-      if (!canReport(config, chat)) return reply('Chat ini belum diizinkan mengakses laporan.')
-      await subscriptions.subscribe(chat, thread.message_thread_id)
-      return reply('Laporan otomatis aktif untuk chat ini pukul 10.00, 14.00, 16.00, 18.00, 20.00, 22.00, dan 24.00 WITA. Kirim /report untuk laporan sekarang atau /stop untuk berhenti.')
-    }
-
     if (!canReport(config, chat)) {
       return reply('Chat ini belum diizinkan mengakses laporan.')
     }
-
-    let report
-    try {
-      report = await getReport(config, fetcher)
-    } catch (error) {
-      const message = error?.message ?? ''
-      const safeDetail = /^(?:MONICA (?:data order|pemetaan workzone): (?:batas waktu habis|HTTP \d{3}|koneksi terputus|JSON tidak valid|format atau ukuran respons tidak valid)|Kolom API MONICA berubah atau sumber kosong|Pemetaan cabang SULBAGSEL tidak lengkap|Tidak ada baris INDIHOME SULBAGSEL yang cocok)$/
-      console.warn('Gagal menyiapkan laporan.', safeDetail.test(message) ? message : 'Periksa konfigurasi dan respons API.')
-      return reply('Laporan belum tersedia. Coba /report lagi sebentar. Jika masih gagal, hubungi admin.')
+    if (commandName === 'start') {
+      if (subscriptions) await subscriptions.subscribe(chat, threadId)
+      const menu = config.monica ? 'Pilih jenis laporan:' : 'Kirim /report untuk laporan monitoring.'
+      const schedule = subscriptions
+        ? '\n\nJadwal INDIHOME: 10.00, 14.00, 16.00, 18.00, 20.00, 22.00, dan 24.00 WITA. Kirim /stop untuk berhenti.'
+        : ''
+      return reply(menu + schedule, config.monica ? reportButtons : undefined)
     }
 
-    await sendReport(api, chat, report, thread.message_thread_id)
+    const product = message.text.slice(command[0].length).trim().toUpperCase() || 'INDIHOME'
+    if (!['INDIHOME', 'INDIBIZ'].includes(product)) return reply('Gunakan /report indihome atau /report indibiz.')
+    if (product === 'INDIBIZ' && !config.monica) return reply('Laporan INDIBIZ hanya tersedia dengan API MONICA.')
+    return requestReport(destination, product)
   }
 }

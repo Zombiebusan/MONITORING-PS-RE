@@ -1,10 +1,6 @@
 import sharp from 'sharp'
 import { svgText as text } from './svg-text.js'
 
-const headers = [
-  'BRANCH', 'JUMLAH|TEKNISI', 'RE HI', 'DONE|FOLLOW UP', 'FU ORDER|/ TEAM', 'SISA|ORDER',
-  'WORKFAIL', 'DONE|INSTAL', 'PS|COMPLETED', 'PS H-1', 'TOTAL|ORDER', 'PS/RE HI', 'ESTIMASI|PS/RE',
-]
 const cellX = i => i === 0 ? 48 : 246 + (i - 1) * 118
 
 function ratioColors(value) {
@@ -13,7 +9,12 @@ function ratioColors(value) {
   return { background: '#dcfce7', foreground: '#166534' }
 }
 
-export async function renderTable(rows, label) {
+export async function renderTable(rows, label, product) {
+  const order = product === 'INDIBIZ' ? 'PI' : 'RE'
+  const headers = [
+    'BRANCH', 'JUMLAH|TEKNISI', `${order} HI`, 'DONE|FOLLOW UP', 'FU ORDER|/ TEAM', 'SISA|ORDER',
+    'WORKFAIL', 'DONE|INSTAL', 'PS|COMPLETED', 'PS H-1', 'TOTAL|ORDER', `PS/${order} HI`, `ESTIMASI|PS/${order}`,
+  ]
   const table = rows.map((row, i) => {
     const y = 133 + i * 55
     const total = i === rows.length - 1

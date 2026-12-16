@@ -22,6 +22,8 @@ export function buildCaption(report) {
     || !Number.isFinite(cutoff.getTime())) throw new Error('Waktu cutoff tidak valid')
 
   const { totals, branches } = report
+  const product = report.product === 'INDIBIZ' ? 'INDIBIZ' : 'INDIHOME'
+  const order = product === 'INDIBIZ' ? 'PI' : 'RE'
   function section(title, key) {
     return [
       `» ${title} : ${value(totals, key)}`,
@@ -32,7 +34,7 @@ export function buildCaption(report) {
   return [
     '▀▄▀▄▀▄ <b>CHECKPOINT UPDATE</b> ▄▀▄▀▄▀',
     '====================================',
-    'MONITORING PS &amp; PS/RE INDIHOME',
+    `MONITORING PS &amp; PS/${order} ${product}`,
     `${report.cutoffIsFetchTime ? 'Waktu Tarik Data' : 'Cutoff Data'} : ${dateFormat.format(cutoff)}`,
     `${timeFormat.format(cutoff).replace(':', '.')} WITA`,
     ...(report.reportDay && dateFormat.format(new Date(`${report.reportDay}T00:00:00+08:00`)) !== dateFormat.format(cutoff)
@@ -41,13 +43,13 @@ export function buildCaption(report) {
     `» SISA ORDER (PI) : ${value(totals, 'remainingOrders')}`,
     `» Done Instal (Belum PS) : ${value(totals, 'doneInstall')}`,
     '',
-    section('TOTAL RE HI SULBAGSEL', 're'),
+    section(`TOTAL ${order} HI SULBAGSEL`, 're'),
     '',
     section('TOTAL PS HI SULBAGSEL', 'ps'),
     '',
-    section('PS/RE HI SULBAGSEL', 'psRe'),
+    section(`PS/${order} HI SULBAGSEL`, 'psRe'),
     '',
-    section('ESTIMASI PS/RE SULBAGSEL', 'estimatedPsRe'),
+    section(`ESTIMASI PS/${order} SULBAGSEL`, 'estimatedPsRe'),
     '',
     `Source : <a href="${source}">MONICA</a> | <a href="${source}?page_hk=1">MONICA HK</a>`,
   ].join('\n')

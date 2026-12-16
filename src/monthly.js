@@ -16,15 +16,17 @@ function growth(current, previous, period) {
   }
 }
 
-export function renderMonthly({ current, previous }) {
+export function renderMonthly({ current, previous }, product) {
+  const isBiz = product === 'INDIBIZ'
+  const ratioLabel = isBiz ? 'PS/PI' : 'PS/RE'
   const t = current.totals
   const p = previous.totals
   const compare = monthName(previous.period)
   const cards = [
-    ['TOTAL ORDER (UNIQUE)', format(t.re), '#397be8', growth(t.re, p.re, compare)],
+    [isBiz ? 'TOTAL PI (UNIQUE)' : 'TOTAL ORDER (UNIQUE)', format(t.re), '#397be8', growth(t.re, p.re, compare)],
     ['TOTAL PI (STARTWORK)', format(t.pi), '#eaa610', growth(t.pi, p.pi, compare)],
     ['TOTAL PS (COMPLETE)', format(t.ps), '#10a875', growth(t.ps, p.ps, compare)],
-    ['PS / RE', percent(ratio(t)), '#991919', growth(ratio(t), ratio(p), compare)],
+    [isBiz ? 'PS / PI' : 'PS / RE', percent(ratio(t)), '#991919', growth(ratio(t), ratio(p), compare)],
   ]
   const cardWidth = 336
   const cardSvg = cards.map(([label, value, color, change], i) => {
@@ -50,10 +52,10 @@ export function renderMonthly({ current, previous }) {
     </g>`
   }).join('')
   const charts = [
-    ['Total RE per Branch', 're', '#397be8'],
-    ['Total PI per Branch', 'pi', '#eaa610'],
+    [isBiz ? 'Total PI (Unique) per Branch' : 'Total RE per Branch', 're', '#397be8'],
+    [isBiz ? 'Total PI (Startwork) per Branch' : 'Total PI per Branch', 'pi', '#eaa610'],
     ['Total PS per Branch', 'ps', '#10a875'],
-    ['PS/RE per Branch', 'ratio', '#991919'],
+    [`${ratioLabel} per Branch`, 'ratio', '#991919'],
   ]
   const chartSvg = charts.map(([label, metric, color], i) => {
     const isRatio = metric === 'ratio'
@@ -85,7 +87,7 @@ export function renderMonthly({ current, previous }) {
 
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1427" height="672">
     <rect width="1427" height="672" fill="#f3f6fa"/>
-    ${text(22, 40, 'Monitoring PS/RE', { size: 24, weight: 700 })}
+    ${text(22, 40, `Monitoring ${ratioLabel}`, { size: 24, weight: 700 })}
     ${cardSvg}${chartSvg}
   </svg>`
   return sharp(Buffer.from(svg)).png().toBuffer()

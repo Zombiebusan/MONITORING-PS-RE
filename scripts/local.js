@@ -1,4 +1,4 @@
-import { configFrom, createBot, telegram } from '../src/bot.js'
+import { allowedUpdates, configFrom, createBot, telegram } from '../src/bot.js'
 import { createDatabaseScheduler } from '../src/cloud-schedule.js'
 import { createNeonStore } from '../src/neon.js'
 import { createScheduler, createSubscriptionStore } from '../src/schedule.js'
@@ -38,7 +38,7 @@ async function main() {
   let timer
   while (true) {
     try {
-      const updates = await api('getUpdates', { offset, timeout: 25, allowed_updates: ['message'] })
+      const updates = await api('getUpdates', { offset, timeout: 25, allowed_updates: allowedUpdates })
       for (const update of updates) {
         try {
           await handle(update)

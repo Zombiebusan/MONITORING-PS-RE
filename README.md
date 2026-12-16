@@ -2,6 +2,8 @@
 
 `/report` mengambil data terbaru dari MONICA dan mengirim dua gambar dalam satu album Telegram: dashboard PS/RE bulanan di atas, tabel Monitoring Branch harian di bawah, dan caption **CHECKPOINT UPDATE**. Jadwal otomatis mengirim album yang sama.
 
+Untuk memilih produk, kirim `/start`, lalu tekan **INDIHOME** atau **INDIBIZ**. `/report` tanpa pilihan tetap mengirim INDIHOME; `/report indibiz` bisa dipakai tanpa tombol. Caption dan kedua gambar INDIBIZ memakai label **PI** dan **PS/PI**, dengan data order INDIBIZ dari MONICA. Pilihan menu berlaku untuk laporan yang diminta; jadwal otomatis tetap INDIHOME.
+
 ## Tes lokal dengan data asli
 
 1. Token yang sudah dikirim di chat harus dianggap bocor. Jalankan `/revoke` di **@BotFather**, pilih bot, lalu pakai token baru. Jangan kirim token baru di chat.
@@ -73,6 +75,8 @@ Contoh respons JSON (angka persentase berupa angka, bukan string berakhiran `%`)
    ```
 
 5. Kirim `/start` di chat tujuan, lalu `/report` untuk mencoba album. Langganan yang sudah disimpan di Neon dengan bot yang sama tetap ada; langganan dari file JSON lokal tidak dipindahkan ke Neon.
+
+Jika webhook sebelumnya hanya menerima `message`, jalankan lagi `npm run webhook:vercel` setelah deploy fitur menu agar Telegram juga mengirim `callback_query` saat tombol ditekan.
 
 Membuka domain utama di browser hanya menampilkan status layanan. Membuka `/api/telegram` di browser menghasilkan HTTP 405 karena webhook menerima POST dari Telegram, bukan GET dari browser.
 

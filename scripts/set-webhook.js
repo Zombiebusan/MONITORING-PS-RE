@@ -1,4 +1,4 @@
-import { configFrom, telegram } from '../src/bot.js'
+import { allowedUpdates, configFrom, telegram } from '../src/bot.js'
 
 async function main() {
   let site
@@ -19,7 +19,7 @@ async function main() {
     throw new Error('Token dan TELEGRAM_BOT_USERNAME di .env.vercel tidak cocok.')
   }
   const url = new URL('/api/telegram', site).href
-  await api('setWebhook', { url, secret_token: secret, allowed_updates: ['message'] })
+  await api('setWebhook', { url, secret_token: secret, allowed_updates: allowedUpdates })
   const info = await api('getWebhookInfo')
   if (info.url !== url) throw new Error('URL webhook tidak cocok setelah pendaftaran.')
   console.log(`Webhook @${me.username} menunjuk ke ${url}. Coba /start lalu /report.`)

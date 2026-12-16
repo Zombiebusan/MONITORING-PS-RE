@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { configFrom, createBot } from '../src/bot.js'
+import { allowedUpdates, configFrom, createBot } from '../src/bot.js'
 import { monicaUrl, summarizeMonica } from '../src/monica.js'
 
 const header = Array(26).fill('')
@@ -71,6 +71,61 @@ test('rekap bulanan memakai bulan laporan dan membandingkan bulan sebelumnya', (
   assert.deepEqual(report.monthly.current.totals, { re: 6, ps: 3, pi: 1 })
   assert.equal(report.monthly.previous.period, '2026-11')
   assert.deepEqual(report.monthly.previous.totals, { re: 3, ps: 0, pi: 1 })
+})
+
+test('INDIBIZ hanya menghitung order SC10, dengan rekap harian dan bulanan terpisah', () => {
+  const report = summarizeMonica([
+    ...matrix,
+    row('SC10008_duplikat', 'COMPWORK', 'BNE', { hour: '00:14:00' }),
+    row('SC10009', 'STARTWORK', 'PRE', { created: previous }),
+    row('SC10010', 'COMPWORK', 'KDI', { desc: 'ORBIT' }),
+  ], workzones, null, cutoff, today, 'INDIBIZ')
+  assert.equal(report.product, 'INDIBIZ')
+  assert.equal(report.totals.re, 2)
+  assert.equal(report.totals.ps, 1)
+  assert.equal(report.totals.remainingOrders, 1)
+  assert.equal(report.totals.psRe, 50)
+  assert.equal(report.branches.Bone.ps, 1)
+  assert.equal(report.branches.Kendari.ps, 0)
+  assert.deepEqual(report.monthly.current.totals, { re: 3, ps: 1, pi: 1 })
+})
+
+test('/start menawarkan dua produk; tombol INDIBIZ membalas album PS/PI di topik yang sama', async () => {
+  assert.ok(allowedUpdates.includes('callback_query'))
+  const config = { reportUrl: new URL(monicaUrl), monica: true, publicReports: true }
+  const calls = []
+  const subscriptions = { subscribe: (chat, threadId) => calls.push(['subscribe', chat, threadId]) }
+  const handle = createBot(config, {
+    subscriptions,
+    api: (method, body) => calls.push([method, body]),
+    fetcher(input) {
+      const url = new URL(input)
+      if (url.href === monicaUrl) return Response.json([
+        ...matrix,
+        row('SC10009', 'STARTWORK', 'PRE', { created: previous }),
+        row('SC10010', 'VALCOMP', 'BNE'),
+      ])
+      if (url.pathname.endsWith('/get_workzone_filter.php')) return Response.json(workzones)
+      if (url.pathname.endsWith('/api_absen_teknisi.php')) return Response.json({})
+      assert.fail('Unexpected URL')
+    },
+  })
+  const message = { chat: { id: -123 }, is_topic_message: true, message_thread_id: 42 }
+  await handle({ message: { ...message, text: '/start' } })
+  assert.deepEqual(calls[0], ['subscribe', -123, 42])
+  assert.equal(calls[1][0], 'sendMessage')
+  assert.deepEqual(calls[1][1].reply_markup.inline_keyboard[0].map(({ text }) => text), ['INDIHOME', 'INDIBIZ'])
+  await handle({ callback_query: { id: 'callback1', data: 'report:INDIBIZ', message } })
+  assert.equal(calls[2][0], 'answerCallbackQuery')
+  assert.equal(calls[3][0], 'sendMediaGroup')
+  const form = calls[3][1]
+  assert.equal(form.get('message_thread_id'), '42')
+  const [first] = JSON.parse(form.get('media'))
+  assert.match(first.caption, /PS\/PI INDIBIZ/)
+  assert.match(first.caption, /TOTAL PI HI SULBAGSEL/)
+  assert.match(first.caption, /ESTIMASI PS\/PI SULBAGSEL/)
+  assert.match(first.caption, /Done Instal \(Belum PS\) : 1/)
+  assert.doesNotMatch(first.caption, /PS\/RE|TOTAL RE HI/)
 })
 
 test('/report publik mencoba ulang gangguan MONICA dan mengirim album walau absensi gagal', async () => {

@@ -2,4 +2,6 @@ indexphp.txt
 test/
 .env
 .env.*
+*.env
+*.env.*
 .telegram-schedule-*.json*
